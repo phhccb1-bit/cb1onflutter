@@ -1,28 +1,49 @@
 import React from 'react';
 
 const GlassCard = ({ title, distributed, required, balance }) => {
-  let badgeClass = "bg-gray-100 text-gray-700 border-gray-200";
-  let badgeText = "Balanced";
-
-  if (balance > 0) {
-    badgeClass = "bg-green-100 text-green-800 border-green-200";
-    badgeText = "Surplus";
-  } else if (balance < 0) {
-    badgeClass = "bg-red-100 text-red-800 border-red-200";
-    badgeText = "Shortfall";
-  }
+  // Determine color status
+  const isSurplus = balance > 0;
+  const isShortfall = balance < 0;
+  
+  // Dynamic border color based on status
+  const statusColor = isSurplus ? 'border-green-400' : isShortfall ? 'border-red-400' : 'border-slate-200 dark:border-slate-700';
 
   return (
-    <div className="relative bg-white/45 backdrop-blur-xl border border-white/70 rounded-2xl p-5 shadow-[0_8px_32px_0_rgba(31,38,135,0.07)] hover:shadow-lg transition-shadow duration-300">
-      <div className="text-gray-500 text-[10px] uppercase font-bold tracking-wider mb-2">
+    <div className={`
+      relative overflow-hidden rounded-2xl p-5 border-l-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg
+      bg-white dark:bg-slate-800 
+      ${statusColor}
+      border-t border-r border-b border-slate-100 dark:border-slate-700
+    `}>
+      
+      {/* Title */}
+      <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-3 truncate">
         {title}
+      </h3>
+
+      {/* Grid for values */}
+      <div className="grid grid-cols-2 gap-y-2 text-sm">
+        
+        {/* Dist */}
+        <div>
+           <div className="text-[10px] text-slate-400 dark:text-slate-500 uppercase">Dist</div>
+           <div className="font-bold text-slate-700 dark:text-slate-200">{distributed}</div>
+        </div>
+
+        {/* Req */}
+        <div>
+           <div className="text-[10px] text-slate-400 dark:text-slate-500 uppercase">Req</div>
+           <div className="font-bold text-slate-700 dark:text-slate-200">{required}</div>
+        </div>
+
+        {/* Balance (Full Width) */}
+        <div className="col-span-2 pt-2 mt-1 border-t border-slate-100 dark:border-slate-700 flex justify-between items-center">
+           <span className="text-[10px] text-slate-400 dark:text-slate-500 uppercase">Balance</span>
+           <span className={`text-lg font-black ${isSurplus ? 'text-green-500' : isShortfall ? 'text-red-500' : 'text-slate-300 dark:text-slate-600'}`}>
+              {balance > 0 ? '+' : ''}{balance}
+           </span>
+        </div>
       </div>
-      <div className="text-gray-900 text-2xl font-extrabold mb-3">
-        {Math.floor(distributed)} <span className="text-gray-400 text-lg font-normal">/ {Math.floor(required)}</span>
-      </div>
-      <span className={`px-2 py-1 rounded-md text-[10px] font-bold border ${badgeClass}`}>
-        {badgeText}: {Math.abs(Math.floor(balance))}
-      </span>
     </div>
   );
 };
