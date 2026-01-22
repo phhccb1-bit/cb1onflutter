@@ -1,0 +1,12 @@
+{
+  "appId": "GTR.CB1",
+  "appName": "GTR",
+  "webDir": "dist",
+  "server": {
+    "allowNavigation": ["*"],
+    "iosScheme": "capacitor"
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}
