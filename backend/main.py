@@ -1,5 +1,6 @@
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 import pandas as pd
 import os
 import shutil
@@ -9,15 +10,26 @@ app = FastAPI()
 # Enable CORS for frontend communication
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], 
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-# The file is named 'data.xlsx' as per your requirement
-FILE_PATH = os.path.join(BASE_DIR, 'data.xlsx')
+# Configuration for Render deployment
+DATA_DIR = os.environ.get('DATA_DIR', os.path.dirname(os.path.abspath(__file__)))
+FILE_PATH = os.path.join(DATA_DIR, 'data.xlsx')
+
+# Authentication credentials (in production, use environment variables or database)
+LOGIN_PASSWORD = os.environ.get('LOGIN_PASSWORD', 'DCHInv2026')
+ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', 'Jango#875')
+
+# Pydantic models for request validation
+class LoginRequest(BaseModel):
+    password: str
+
+class AdminAuthRequest(BaseModel):
+    password: str
 
 global_df = pd.DataFrame()
 
@@ -42,9 +54,9 @@ def sanitize_column_names(df):
     for col in df.columns:
         for keyword, standard_name in column_mappings.items():
             if standard_name not in df.columns and keyword.lower() in col.lower():
-                print(f"🔧 Auto-Fix: Renaming column '{col}' -> '{standard_name}'")
+                print(f"[AUTO-FIX] Renaming column '{col}' -> '{standard_name}'")
                 new_columns[col] = standard_name
-                break 
+                break
     
     if new_columns:
         df = df.rename(columns=new_columns)
@@ -54,10 +66,10 @@ def sanitize_column_names(df):
 def load_data():
     global global_df
     print("\n" + "="*50)
-    print("🔄 STARTING SMART DATA LOADER...")
+    print("[INFO] STARTING SMART DATA LOADER...")
     
     if not os.path.exists(FILE_PATH):
-        print(f"❌ ERROR: File not found at {FILE_PATH}")
+        print(f"[ERROR] File not found at {FILE_PATH}")
         global_df = pd.DataFrame()
         return
 
@@ -65,7 +77,7 @@ def load_data():
         xl = pd.ExcelFile(FILE_PATH)
         # Prioritize the 'Tooli' sheet if it exists
         sheet = 'Tooli' if 'Tooli' in xl.sheet_names else xl.sheet_names[0]
-        print(f"📄 Reading Sheet: '{sheet}'")
+        print(f"[INFO] Reading Sheet: '{sheet}'")
         
         df = pd.read_excel(FILE_PATH, sheet_name=sheet)
         df = sanitize_column_names(df)
@@ -74,7 +86,7 @@ def load_data():
         required_cols = ['State', 'Session_Division', 'Location_Name', 'Hardware_Item']
         for c in required_cols:
             if c not in df.columns:
-                print(f"⚠️ Warning: Missing column '{c}'. Creating it empty.")
+                print(f"[WARNING] Missing column '{c}'. Creating it empty.")
                 df[c] = "Unknown"
             else:
                 df[c] = df[c].astype(str).str.strip()
@@ -89,14 +101,30 @@ def load_data():
 
         df = df.fillna("")
         global_df = df
-        print(f"✅ SUCCESS: Loaded {len(global_df)} rows.")
+        print(f"[SUCCESS] Loaded {len(global_df)} rows.")
     except Exception as e:
-        print(f"❌ CRITICAL LOAD ERROR: {e}")
+        print(f"[ERROR] CRITICAL LOAD ERROR: {e}")
 
 # Initial load on startup
 load_data()
 
 # --- API ROUTES ---
+
+@app.post("/api/verify-password")
+def verify_login_password(request: LoginRequest):
+    """Verify the main login password"""
+    if request.password == LOGIN_PASSWORD:
+        return {"success": True, "message": "Authentication successful"}
+    else:
+        raise HTTPException(status_code=401, detail="Incorrect password")
+
+@app.post("/api/verify-admin")
+def verify_admin_password(request: AdminAuthRequest):
+    """Verify the admin password for file upload"""
+    if request.password == ADMIN_PASSWORD:
+        return {"success": True, "message": "Admin authentication successful"}
+    else:
+        raise HTTPException(status_code=401, detail="Incorrect admin password")
 
 @app.post("/api/upload")
 async def replace_data_file(file: UploadFile = File(...)):
@@ -114,7 +142,7 @@ async def replace_data_file(file: UploadFile = File(...)):
         
         return {"message": "Data file replaced and reloaded successfully"}
     except Exception as e:
-        print(f"❌ UPLOAD ERROR: {e}")
+        print(f"[ERROR] UPLOAD ERROR: {e}")
         raise HTTPException(status_code=500, detail="Failed to replace data file.")
 
 @app.get("/api/filters")

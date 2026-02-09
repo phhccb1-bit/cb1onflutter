@@ -1,0 +1,47 @@
+name: cbone_inventory
+description: Court Inventory Management System - Flutter APK
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  
+  # HTTP client for API calls
+  dio: ^5.4.0
+  
+  # State management
+  provider: ^6.1.0
+  
+  # File operations
+  file_picker: ^8.0.0
+  path_provider: ^2.1.0
+  
+  # CSV export
+  csv: ^6.0.0
+  share_plus: ^9.0.0
+  
+  # Local storage for theme preference
+  shared_preferences: ^2.2.0
+  
+  # UI enhancements
+  flutter_animate: ^4.5.0
+  google_fonts: ^6.2.0
+  
+  # Icons
+  cupertino_icons: ^1.0.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true
+  
+  # Uncomment to add assets
+  # assets:
+  #   - assets/images/
